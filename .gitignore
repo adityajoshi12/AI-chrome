@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+# Local installs resolve from an internal registry; CI runs a clean `npm install`.
+package-lock.json
 
 # Build output
 dist/

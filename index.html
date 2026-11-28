@@ -2,9 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/chrome-ai.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chrome Built-in AI Demo</title>
+    <title>Chrome Built-in AI Playground</title>
+    <meta name="description" content="Live demos of Chrome's built-in AI APIs: Prompt, Summarizer, Translator, Language Detector, Writer, Rewriter and Proofreader. Gemini Nano on your device. No API keys, no server." />
+    <meta name="theme-color" content="#f6f8fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="Chrome Built-in AI Playground" />
+    <meta property="og:description" content="Gemini Nano in the browser. No cloud, no keys, no bills." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/chrome-ai.svg" />
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    </script>
   </head>
   <body>
     <div id="app"></div>

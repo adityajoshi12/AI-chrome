@@ -1,353 +1,222 @@
-/**
- * TypeScript definitions for Chrome Built-in AI APIs
- * Based on: https://developer.chrome.com/docs/ai/built-in-apis
- */
+// Chrome built-in AI APIs, typed from the WebML community group specs:
+// prompt-api, translation-api, writing-assistance-apis, proofreader-api (index.bs IDL).
 
-// Availability states for AI capabilities
-type AIAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
-
-// ============================================
-// Language Model (Prompt API)
-// ============================================
-
-interface LanguageModelParams {
-  defaultTopK: number;
-  maxTopK: number;
-  defaultTemperature: number;
-  maxTemperature: number;
-}
-
-interface LanguageModelExpectedIO {
-  type: 'text' | 'image' | 'audio';
-  languages?: string[];
-}
-
-interface LanguageModelAvailabilityOptions {
-  expectedInputs?: LanguageModelExpectedIO[];
-  expectedOutputs?: LanguageModelExpectedIO[];
-}
-
-interface LanguageModelInitialPrompt {
-  role: 'system' | 'user' | 'assistant';
-  content: string | LanguageModelContentPart[];
-}
-
-interface LanguageModelContentPart {
-  type: 'text' | 'image' | 'audio';
-  value: string | Blob | ImageData | HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
-}
-
-interface LanguageModelCreateOptions {
-  temperature?: number;
-  topK?: number;
-  expectedInputs?: LanguageModelExpectedIO[];
-  expectedOutputs?: LanguageModelExpectedIO[];
-  initialPrompts?: LanguageModelInitialPrompt[];
-  signal?: AbortSignal;
-  monitor?: (monitor: AICreateMonitor) => void;
-}
-
-interface LanguageModelPromptOptions {
-  responseConstraint?: object;
-  signal?: AbortSignal;
-}
-
-interface LanguageModelSession {
-  prompt(input: string | LanguageModelContentPart[], options?: LanguageModelPromptOptions): Promise<string>;
-  promptStreaming(input: string | LanguageModelContentPart[], options?: LanguageModelPromptOptions): AsyncIterable<string>;
-  append(prompts: LanguageModelInitialPrompt[]): Promise<void>;
-  measureInputUsage(options?: { responseConstraint?: object }): Promise<number>;
-  clone(options?: { signal?: AbortSignal }): Promise<LanguageModelSession>;
-  destroy(): void;
-  readonly inputUsage: number;
-  readonly inputQuota: number;
-}
-
-interface LanguageModelAPI {
-  availability(options?: LanguageModelAvailabilityOptions): Promise<AIAvailability>;
-  params(): Promise<LanguageModelParams>;
-  create(options?: LanguageModelCreateOptions): Promise<LanguageModelSession>;
-}
-
-// ============================================
-// Summarizer API
-// ============================================
-
-type SummarizerType = 'key-points' | 'tl;dr' | 'teaser' | 'headline';
-type SummarizerFormat = 'plain-text' | 'markdown';
-type SummarizerLength = 'short' | 'medium' | 'long';
-
-interface SummarizerAvailabilityOptions {
-  type?: SummarizerType;
-  format?: SummarizerFormat;
-  length?: SummarizerLength;
-  expectedInputLanguages?: string[];
-  expectedContextLanguages?: string[];
-  outputLanguage?: string;
-}
-
-interface SummarizerCreateOptions {
-  type?: SummarizerType;
-  format?: SummarizerFormat;
-  length?: SummarizerLength;
-  expectedInputLanguages?: string[];
-  expectedContextLanguages?: string[];
-  outputLanguage?: string;
-  sharedContext?: string;
-  signal?: AbortSignal;
-  monitor?: (monitor: AICreateMonitor) => void;
-}
-
-interface SummarizerSummarizeOptions {
-  context?: string;
-  signal?: AbortSignal;
-}
-
-interface Summarizer {
-  summarize(text: string, options?: SummarizerSummarizeOptions): Promise<string>;
-  summarizeStreaming(text: string, options?: SummarizerSummarizeOptions): AsyncIterable<string>;
-  destroy(): void;
-  readonly type: SummarizerType;
-  readonly format: SummarizerFormat;
-  readonly length: SummarizerLength;
-  readonly expectedInputLanguages: readonly string[];
-  readonly expectedContextLanguages: readonly string[];
-  readonly outputLanguage: string;
-}
-
-interface SummarizerAPI {
-  availability(options?: SummarizerAvailabilityOptions): Promise<AIAvailability>;
-  create(options?: SummarizerCreateOptions): Promise<Summarizer>;
-}
-
-// ============================================
-// Translator API
-// ============================================
-
-interface TranslatorAvailabilityOptions {
-  sourceLanguage: string;
-  targetLanguage: string;
-}
-
-interface TranslatorCreateOptions {
-  sourceLanguage: string;
-  targetLanguage: string;
-  signal?: AbortSignal;
-  monitor?: (monitor: AICreateMonitor) => void;
-}
-
-interface TranslatorTranslateOptions {
-  signal?: AbortSignal;
-}
-
-interface Translator {
-  translate(text: string, options?: TranslatorTranslateOptions): Promise<string>;
-  translateStreaming(text: string, options?: TranslatorTranslateOptions): AsyncIterable<string>;
-  destroy(): void;
-  readonly sourceLanguage: string;
-  readonly targetLanguage: string;
-}
-
-interface TranslatorAPI {
-  availability(options: TranslatorAvailabilityOptions): Promise<AIAvailability>;
-  create(options: TranslatorCreateOptions): Promise<Translator>;
-}
-
-// ============================================
-// Language Detector API
-// ============================================
-
-interface LanguageDetectorAvailabilityOptions {
-  expectedInputLanguages?: string[];
-}
-
-interface LanguageDetectorCreateOptions {
-  expectedInputLanguages?: string[];
-  signal?: AbortSignal;
-  monitor?: (monitor: AICreateMonitor) => void;
-}
-
-interface LanguageDetectionResult {
-  detectedLanguage: string;
-  confidence: number;
-}
-
-interface LanguageDetector {
-  detect(text: string, options?: { signal?: AbortSignal }): Promise<LanguageDetectionResult[]>;
-  destroy(): void;
-  readonly expectedInputLanguages: readonly string[];
-}
-
-interface LanguageDetectorAPI {
-  availability(options?: LanguageDetectorAvailabilityOptions): Promise<AIAvailability>;
-  create(options?: LanguageDetectorCreateOptions): Promise<LanguageDetector>;
-}
-
-// ============================================
-// Writer API
-// ============================================
-
-type WriterTone = 'formal' | 'neutral' | 'casual';
-type WriterFormat = 'plain-text' | 'markdown';
-type WriterLength = 'short' | 'medium' | 'long';
-
-interface WriterAvailabilityOptions {
-  tone?: WriterTone;
-  format?: WriterFormat;
-  length?: WriterLength;
-  expectedInputLanguages?: string[];
-  expectedContextLanguages?: string[];
-  outputLanguage?: string;
-}
-
-interface WriterCreateOptions {
-  tone?: WriterTone;
-  format?: WriterFormat;
-  length?: WriterLength;
-  expectedInputLanguages?: string[];
-  expectedContextLanguages?: string[];
-  outputLanguage?: string;
-  sharedContext?: string;
-  signal?: AbortSignal;
-  monitor?: (monitor: AICreateMonitor) => void;
-}
-
-interface WriterWriteOptions {
-  context?: string;
-  signal?: AbortSignal;
-}
-
-interface Writer {
-  write(task: string, options?: WriterWriteOptions): Promise<string>;
-  writeStreaming(task: string, options?: WriterWriteOptions): AsyncIterable<string>;
-  destroy(): void;
-  readonly tone: WriterTone;
-  readonly format: WriterFormat;
-  readonly length: WriterLength;
-  readonly expectedInputLanguages: readonly string[];
-  readonly expectedContextLanguages: readonly string[];
-  readonly outputLanguage: string;
-}
-
-interface WriterAPI {
-  availability(options?: WriterAvailabilityOptions): Promise<AIAvailability>;
-  create(options?: WriterCreateOptions): Promise<Writer>;
-}
-
-// ============================================
-// Rewriter API
-// ============================================
-
-type RewriterTone = 'as-is' | 'more-formal' | 'more-casual';
-type RewriterFormat = 'as-is' | 'plain-text' | 'markdown';
-type RewriterLength = 'as-is' | 'shorter' | 'longer';
-
-interface RewriterAvailabilityOptions {
-  tone?: RewriterTone;
-  format?: RewriterFormat;
-  length?: RewriterLength;
-  expectedInputLanguages?: string[];
-  expectedContextLanguages?: string[];
-  outputLanguage?: string;
-}
-
-interface RewriterCreateOptions {
-  tone?: RewriterTone;
-  format?: RewriterFormat;
-  length?: RewriterLength;
-  expectedInputLanguages?: string[];
-  expectedContextLanguages?: string[];
-  outputLanguage?: string;
-  sharedContext?: string;
-  signal?: AbortSignal;
-  monitor?: (monitor: AICreateMonitor) => void;
-}
-
-interface RewriterRewriteOptions {
-  context?: string;
-  signal?: AbortSignal;
-}
-
-interface Rewriter {
-  rewrite(text: string, options?: RewriterRewriteOptions): Promise<string>;
-  rewriteStreaming(text: string, options?: RewriterRewriteOptions): AsyncIterable<string>;
-  destroy(): void;
-  readonly tone: RewriterTone;
-  readonly format: RewriterFormat;
-  readonly length: RewriterLength;
-  readonly expectedInputLanguages: readonly string[];
-  readonly expectedContextLanguages: readonly string[];
-  readonly outputLanguage: string;
-}
-
-interface RewriterAPI {
-  availability(options?: RewriterAvailabilityOptions): Promise<AIAvailability>;
-  create(options?: RewriterCreateOptions): Promise<Rewriter>;
-}
-
-// ============================================
-// Common Types
-// ============================================
-
-interface AICreateMonitor extends EventTarget {
-  ondownloadprogress: ((event: DownloadProgressEvent) => void) | null;
-}
-
-interface DownloadProgressEvent extends Event {
-  loaded: number;
-  total: number;
-}
-
-// ============================================
-// Global Declarations
-// ============================================
+export {};
 
 declare global {
-  const LanguageModel: LanguageModelAPI;
-  const Summarizer: SummarizerAPI;
-  const Translator: TranslatorAPI;
-  const LanguageDetector: LanguageDetectorAPI;
-  const Writer: WriterAPI;
-  const Rewriter: RewriterAPI;
+  type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
+
+  interface CreateMonitor extends EventTarget {
+    addEventListener(type: 'downloadprogress', listener: (event: ProgressEvent) => void): void;
+  }
+  type CreateMonitorCallback = (monitor: CreateMonitor) => void;
+
+  interface DestroyableModel {
+    destroy(): void;
+  }
+
+  interface CreateBase {
+    signal?: AbortSignal;
+    monitor?: CreateMonitorCallback;
+  }
+
+  // ---------------------------------------------------------------- Prompt API
+  type LanguageModelSamplingMode =
+    | 'most-predictable' | 'predictable' | 'slightly-predictable' | 'balanced'
+    | 'slightly-creative' | 'creative' | 'most-creative';
+  type LanguageModelMessageRole = 'system' | 'user' | 'assistant';
+  type LanguageModelMessageType = 'text' | 'image' | 'audio';
+
+  interface LanguageModelExpected {
+    type: LanguageModelMessageType;
+    languages?: string[];
+  }
+
+  interface LanguageModelMessageContent {
+    type: LanguageModelMessageType;
+    value: ImageBitmapSource | AudioBuffer | BufferSource | string;
+  }
+
+  interface LanguageModelMessage {
+    role: LanguageModelMessageRole;
+    content: string | LanguageModelMessageContent[];
+    prefix?: boolean;
+  }
+
+  type LanguageModelPrompt = string | LanguageModelMessage[];
+
+  interface LanguageModelCreateCoreOptions {
+    samplingMode?: LanguageModelSamplingMode;
+    expectedInputs?: LanguageModelExpected[];
+    expectedOutputs?: LanguageModelExpected[];
+  }
+
+  interface LanguageModelCreateOptions extends LanguageModelCreateCoreOptions, CreateBase {
+    initialPrompts?: LanguageModelMessage[];
+  }
+
+  interface LanguageModelPromptOptions {
+    responseConstraint?: object | RegExp;
+    omitResponseConstraintInput?: boolean;
+    signal?: AbortSignal;
+  }
+
+  interface LanguageModel extends EventTarget, DestroyableModel {
+    prompt(input: LanguageModelPrompt, options?: LanguageModelPromptOptions): Promise<string>;
+    promptStreaming(input: LanguageModelPrompt, options?: LanguageModelPromptOptions): ReadableStream<string>;
+    append(input: LanguageModelPrompt, options?: { signal?: AbortSignal }): Promise<void>;
+    measureContextUsage(input: LanguageModelPrompt, options?: LanguageModelPromptOptions): Promise<number>;
+    clone(options?: { signal?: AbortSignal }): Promise<LanguageModel>;
+    readonly contextUsage: number;
+    readonly contextWindow: number;
+    readonly samplingMode: LanguageModelSamplingMode | null | undefined;
+    oncontextoverflow: ((event: Event) => void) | null;
+    /** @deprecated Renamed to contextUsage; extension-only on the web. */
+    readonly inputUsage?: number;
+    /** @deprecated Renamed to contextWindow; extension-only on the web. */
+    readonly inputQuota?: number;
+  }
+
+  interface LanguageModelStatic {
+    create(options?: LanguageModelCreateOptions): Promise<LanguageModel>;
+    availability(options?: LanguageModelCreateCoreOptions): Promise<Availability>;
+  }
+
+  // ---------------------------------------------------------------- Translator + Language Detector
+  interface TranslatorCreateCoreOptions {
+    sourceLanguage: string;
+    targetLanguage: string;
+  }
+
+  interface Translator extends DestroyableModel {
+    translate(input: string, options?: { signal?: AbortSignal }): Promise<string>;
+    translateStreaming(input: string, options?: { signal?: AbortSignal }): ReadableStream<string>;
+    measureInputUsage(input: string, options?: { signal?: AbortSignal }): Promise<number>;
+    readonly sourceLanguage: string;
+    readonly targetLanguage: string;
+    readonly inputQuota: number;
+  }
+
+  interface TranslatorStatic {
+    create(options: TranslatorCreateCoreOptions & CreateBase): Promise<Translator>;
+    availability(options: TranslatorCreateCoreOptions): Promise<Availability>;
+  }
+
+  interface LanguageDetectionResult {
+    detectedLanguage: string;
+    confidence: number;
+  }
+
+  interface LanguageDetector extends DestroyableModel {
+    detect(input: string, options?: { signal?: AbortSignal }): Promise<LanguageDetectionResult[]>;
+    measureInputUsage(input: string, options?: { signal?: AbortSignal }): Promise<number>;
+    readonly inputQuota: number;
+  }
+
+  interface LanguageDetectorStatic {
+    create(options?: { expectedInputLanguages?: string[] } & CreateBase): Promise<LanguageDetector>;
+    availability(options?: { expectedInputLanguages?: string[] }): Promise<Availability>;
+  }
+
+  // ---------------------------------------------------------------- Writing assistance
+  type SummarizerType = 'tldr' | 'teaser' | 'key-points' | 'headline';
+  type SummarizerLength = 'short' | 'medium' | 'long';
+  type TextFormat = 'plain-text' | 'markdown';
+  type PerformancePreference = 'auto' | 'speed' | 'capability';
+  type WriterTone = 'formal' | 'neutral' | 'casual';
+  type RewriterTone = 'as-is' | 'more-formal' | 'more-casual';
+  type RewriterFormat = 'as-is' | TextFormat;
+  type RewriterLength = 'as-is' | 'shorter' | 'longer';
+
+  interface LanguageOptions {
+    expectedInputLanguages?: string[];
+    expectedContextLanguages?: string[];
+    outputLanguage?: string;
+  }
+
+  interface SummarizerCreateCoreOptions extends LanguageOptions {
+    type?: SummarizerType;
+    format?: TextFormat;
+    length?: SummarizerLength;
+    preference?: PerformancePreference;
+  }
+
+  interface WriterCreateCoreOptions extends LanguageOptions {
+    tone?: WriterTone;
+    format?: TextFormat;
+    length?: SummarizerLength;
+  }
+
+  interface RewriterCreateCoreOptions extends LanguageOptions {
+    tone?: RewriterTone;
+    format?: RewriterFormat;
+    length?: RewriterLength;
+  }
+
+  interface TaskOptions {
+    context?: string;
+    signal?: AbortSignal;
+  }
+
+  interface WritingModel extends DestroyableModel {
+    measureInputUsage(input: string, options?: TaskOptions): Promise<number>;
+    readonly inputQuota: number;
+  }
+
+  interface Summarizer extends WritingModel {
+    summarize(input: string, options?: TaskOptions): Promise<string>;
+    summarizeStreaming(input: string, options?: TaskOptions): ReadableStream<string>;
+  }
+
+  interface Writer extends WritingModel {
+    write(input: string, options?: TaskOptions): Promise<string>;
+    writeStreaming(input: string, options?: TaskOptions): ReadableStream<string>;
+  }
+
+  interface Rewriter extends WritingModel {
+    rewrite(input: string, options?: TaskOptions): Promise<string>;
+    rewriteStreaming(input: string, options?: TaskOptions): ReadableStream<string>;
+  }
+
+  interface WritingStatic<Model, Core> {
+    create(options?: Core & CreateBase & { sharedContext?: string }): Promise<Model>;
+    availability(options?: Core): Promise<Availability>;
+  }
+
+  // ---------------------------------------------------------------- Proofreader
+  type CorrectionType = 'spelling' | 'punctuation' | 'capitalization' | 'grammar';
+
+  interface ProofreaderCreateCoreOptions {
+    includeCorrectionTypes?: boolean;
+    includeCorrectionExplanations?: boolean;
+    expectedInputLanguages?: string[];
+    correctionExplanationLanguage?: string;
+  }
+
+  interface ProofreadCorrection {
+    startIndex: number;
+    endIndex: number;
+    correction: string;
+    types?: CorrectionType[];
+    explanation?: string;
+  }
+
+  interface Proofreader extends DestroyableModel {
+    proofread(input: string, options?: { signal?: AbortSignal }): Promise<{ correctedInput: string; corrections: ProofreadCorrection[] }>;
+  }
+
+  interface ProofreaderStatic {
+    create(options?: ProofreaderCreateCoreOptions & CreateBase): Promise<Proofreader>;
+    availability(options?: ProofreaderCreateCoreOptions): Promise<Availability>;
+  }
 
   interface Window {
-    LanguageModel?: LanguageModelAPI;
-    Summarizer?: SummarizerAPI;
-    Translator?: TranslatorAPI;
-    LanguageDetector?: LanguageDetectorAPI;
-    Writer?: WriterAPI;
-    Rewriter?: RewriterAPI;
+    LanguageModel?: LanguageModelStatic;
+    Translator?: TranslatorStatic;
+    LanguageDetector?: LanguageDetectorStatic;
+    Summarizer?: WritingStatic<Summarizer, SummarizerCreateCoreOptions>;
+    Writer?: WritingStatic<Writer, WriterCreateCoreOptions>;
+    Rewriter?: WritingStatic<Rewriter, RewriterCreateCoreOptions>;
+    Proofreader?: ProofreaderStatic;
   }
 }
-
-export type {
-  AIAvailability,
-  LanguageModelAPI,
-  LanguageModelSession,
-  LanguageModelCreateOptions,
-  LanguageModelInitialPrompt,
-  SummarizerAPI,
-  Summarizer,
-  SummarizerCreateOptions,
-  SummarizerType,
-  SummarizerFormat,
-  SummarizerLength,
-  TranslatorAPI,
-  Translator,
-  TranslatorCreateOptions,
-  LanguageDetectorAPI,
-  LanguageDetector,
-  LanguageDetectionResult,
-  WriterAPI,
-  Writer,
-  WriterCreateOptions,
-  WriterTone,
-  WriterFormat,
-  WriterLength,
-  RewriterAPI,
-  Rewriter,
-  RewriterCreateOptions,
-  RewriterTone,
-  RewriterFormat,
-  RewriterLength,
-};

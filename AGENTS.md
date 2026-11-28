@@ -1,109 +1,77 @@
 # AGENTS.md
 
-This file provides guidance to AI agents when working with code in this repository.
+Guidance for AI agents working in this repository.
 
-## Project Overview
+## Project
 
-- **Name**: build-in-chrome
-- **Type**: Web Application (Demo/Showcase)
-- **Primary Language**: TypeScript
-- **Framework**: Vite (Vanilla TypeScript, no UI framework)
-- **Description**: Demo application showcasing Chrome's built-in AI APIs (Gemini Nano) including Prompt, Summarizer, Translator, Writer, Rewriter, and Language Detector APIs.
+Live demo site for Chrome's built-in AI APIs (Gemini Nano, on device), used on stage in the talk
+*No Cloud, No Keys, No Bills*. Deployed to GitHub Pages: https://adityajoshi12.github.io/AI-chrome/
 
-## Architecture & Structure
+- Vite 6 + TypeScript (strict), vanilla DOM, no UI framework.
+- Hash routing (`#/prompt`, `#/translate`, ...) so deep links work on GitHub Pages.
+
+## Structure
 
 ```
-build-in-chrome/
-├── index.html              # Entry HTML
-├── package.json            # Dependencies and scripts
-├── tsconfig.json           # TypeScript configuration
-├── vite.config.ts          # Vite build configuration
-├── public/
-│   └── chrome-ai.svg       # Favicon
-└── src/
-    ├── main.ts             # App entry point, tab navigation
-    ├── style.css           # Global styles (dark theme)
-    ├── components/         # UI components (one per API demo)
-    │   ├── StatusChecker.ts
-    │   ├── PromptDemo.ts
-    │   ├── SummarizerDemo.ts
-    │   ├── TranslatorDemo.ts
-    │   ├── WriterDemo.ts
-    │   └── RewriterDemo.ts
-    ├── utils/
-    │   └── ai-helpers.ts   # Shared utility functions
-    └── types/
-        └── chrome-ai.d.ts  # TypeScript definitions for Chrome AI APIs
+src/
+├── main.ts              # App shell, sidebar, hash router, theme, online/offline pill
+├── style.css            # Tokens (light + dark), shell, hero; imports styles/*.css
+├── styles/              # controls.css, features.css, pages.css
+├── types/chrome-ai.d.ts # Types written from the WebML spec IDL (index.bs)
+├── lib/
+│   ├── ai.ts            # API registry, availability, prepare() download panel, SessionSlot, errors, detectLanguage
+│   ├── dom.ts           # escapeHtml, $, toast, copyText, setBusy
+│   ├── markdown.ts      # Escape-first mini Markdown for model output
+│   └── network.ts       # NetworkMeter / measured(): counts requests during a run
+├── ui/
+│   ├── parts.ts         # pageHeader, codeCard, statsBar, samples, failure()
+│   ├── task.ts          # Generic streaming task (Summarizer, Writer, Rewriter share it)
+│   └── icons.ts         # Inline SVG icons
+└── pages/               # One module per route, each exports a Page { path, nav, icon, group, mount }
+    ├── pipeline.ts      # Home: LanguageDetector -> Translator -> Summarizer
+    ├── prompt.ts        # Chat: streaming, Stop, context meter, samplingMode, image input
+    ├── structured.ts    # responseConstraint + JSON Schema, runs on base.clone()
+    ├── summarize.ts     # Config over ui/task.ts
+    ├── translate.ts     # Auto-detect, pair availability, untrusted-HTML sample
+    ├── writing.ts       # Writer + Rewriter (ui/task.ts) + Proofreader
+    └── setup.ts         # Diagnostics, "Prepare everything" model pre-download
 ```
 
-**Pattern**: Each component exports a render function (returns HTML string) and an `init` function for event handlers.
+`mount(root)` renders the page and returns a cleanup that aborts streams and calls `destroy()` on every session.
+The router runs it on every route change.
 
-## Technology Stack
+## API rules (check the specs, not memory)
 
-### Frontend
-- Vite 6.x for dev server and bundling
-- TypeScript 5.x (strict mode)
-- Vanilla DOM manipulation (no framework)
-- CSS custom properties for theming
+Specs: https://github.com/webmachinelearning/{prompt-api,translation-api,writing-assistance-apis,proofreader-api} (`index.bs` holds the IDL).
 
-### Chrome AI APIs Used
-- `LanguageModel` (Prompt API) - Chat with Gemini Nano
-- `Summarizer` - Text summarization
-- `Translator` - Language translation
-- `LanguageDetector` - Language detection
-- `Writer` - Content generation
-- `Rewriter` - Text rewriting
+- Prompt API uses `contextUsage`, `contextWindow`, `measureContextUsage()` and the `contextoverflow` event.
+  `inputUsage` / `inputQuota` / `measureInputUsage()` on `LanguageModel` are deprecated and extension-only.
+- Translator, LanguageDetector, Summarizer, Writer and Rewriter still use `inputQuota` and `measureInputUsage()`.
+- `temperature`, `topK` and `LanguageModel.params()` are deprecated and ignored on web pages. Use `samplingMode`
+  and check `session.samplingMode` to see whether Chrome applied it.
+- Always declare languages: `expectedInputs` / `expectedOutputs` for the Prompt API, `expectedInputLanguages` /
+  `outputLanguage` for the task APIs.
+- Check `availability()` first. A first download needs a user click, so `create()` must run from a click handler.
+- Streaming chunks are deltas: append them.
+- Model output is untrusted: use `textContent` or `renderMarkdown()` (escapes first). Never raw `innerHTML`.
 
-## Development Guidelines
+## Conventions
 
-### Code Style & Conventions
-- Use TypeScript strict mode
-- Prefer `const` over `let`, avoid `var`
-- Use async/await for all async operations
-- Escape user input before rendering (use `escapeHtml` utility)
-- Destroy AI sessions when done to free resources
+- Keep the site free of external requests (no web fonts, CDNs or analytics). The pipeline page shows a live
+  "network requests" count, and the talk relies on it being 0.
+- New task-style API: add a `TaskConfig` and reuse `ui/task.ts` instead of copying a page.
+- Errors go through `failure(error)`, which explains DOMException names and links to Setup when the cause is availability.
+- Files stay under 600 lines. Minimal comments: only for a non-obvious why.
 
-### Component Pattern
-```typescript
-// Each component follows this pattern:
-export function ComponentName(): string {
-  return `<div>...</div>`;  // HTML template
-}
+## Commands
 
-export async function init(): Promise<void> {
-  // DOM queries and event listeners
-}
-```
+- `npm install`, `npm run dev` (http://localhost:3000/AI-chrome/), `npm run build` (`tsc && vite build`), `npm run preview`
+- Do not commit `package-lock.json`: local installs resolve from an internal registry that GitHub Actions cannot reach.
+- If npm or the public internet is unreachable, run the `proxy` function from `~/.zshrc`.
 
-### Error Handling
-- Always wrap AI API calls in try/catch
-- Show user-friendly error messages
-- Check API availability before use
+## Browser setup
 
-## Quick Reference
-
-### Common Commands
-- **Install**: `npm install`
-- **Dev**: `npm run dev` (starts on http://localhost:3000)
-- **Build**: `npm run build`
-- **Preview**: `npm run preview`
-
-### Browser Requirements
-- Chrome 138+ (or Chrome Canary/Dev for testing)
-- Enable flags:
-  - `chrome://flags/#optimization-guide-on-device-model`
-  - `chrome://flags/#prompt-api-for-gemini-nano`
-- 22GB+ free storage, 4GB+ VRAM (or 16GB RAM)
-
-### Adding a New API Demo
-1. Create `src/components/NewDemo.ts` following the component pattern
-2. Add tab entry in `src/main.ts` (tabs array)
-3. Add TypeScript definitions in `src/types/chrome-ai.d.ts` if needed
-
-## Notes & Context
-
-- Chrome AI APIs run **on-device** using Gemini Nano - no data sent to external servers
-- Model downloads automatically on first use (~22GB storage required)
-- Streaming responses are used throughout for better UX
-- The app uses a dark theme matching Chrome DevTools aesthetic
-- please note one thing if you fail to connect to npm registry or public internet call the function `proxy` present in the zshrc file.
+- Desktop Chrome on hardware that meets https://developer.chrome.com/docs/ai/get-started
+- Model state: `chrome://on-device-internals`
+- If an API is missing: `chrome://flags/#optimization-guide-on-device-model` and `chrome://flags/#prompt-api-for-gemini-nano`
+- Writer, Rewriter and Proofreader may need an origin trial token or a flag, depending on the Chrome version.
