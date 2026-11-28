@@ -2,7 +2,7 @@ import type { Status } from '../lib/ai';
 import { codeCard, pageHeader, wireCodeCards } from '../ui/parts';
 import { mountTask, renderTask, type TaskConfig } from '../ui/task';
 import type { Page } from './page';
-import { ARTICLE, REVIEWS } from './samples';
+import { ARTICLE } from './samples';
 
 const CODE = `
 const summarizer = await Summarizer.create({
@@ -24,7 +24,7 @@ const config: TaskConfig<Summarizer> = {
   what: 'summarizer',
   inputLabel: 'Text to summarize',
   placeholder: 'Paste an article, an email thread or meeting notes',
-  samples: { Article: ARTICLE, 'English review': 'The new cafe near the station is a real surprise. The staff are welcoming, the croissants are homemade and the wifi is fast. The only downside: it gets very crowded on Saturday mornings, so come early. Prices stay reasonable for the area.', 'French review': REVIEWS.French ?? '' },
+  samples: { Article: ARTICLE, 'English review': 'The new cafe near the station is a real surprise. The staff are welcoming, the croissants are homemade and the wifi is fast. The only downside: it gets very crowded on Saturday mornings, so come early. Prices stay reasonable for the area.' },
   selects: [
     { key: 'type', label: 'Type', values: ['key-points', 'tldr', 'teaser', 'headline'], initial: 'key-points', labels: { 'key-points': 'Key points', tldr: 'TL;DR', teaser: 'Teaser', headline: 'Headline' } },
     { key: 'length', label: 'Length', values: ['short', 'medium', 'long'], initial: 'short' },

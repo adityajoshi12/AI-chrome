@@ -109,13 +109,28 @@ export function errorBox(message: string): string {
 
 function isSetupProblem(error: unknown): boolean {
   if (error instanceof DOMException) return error.name === 'NotSupportedError' || error.name === 'NotAllowedError';
-  return error instanceof Error && /not available/i.test(error.message);
+  return error instanceof Error && /not (available|supported)/i.test(error.message);
 }
 
 // Availability failures get a way forward, not just a dead end.
-export function failure(error: unknown): string {
+export function failure(error: unknown, context?: string): string {
   const link = isSetupProblem(error) ? ' <a href="#/setup">Open setup</a>' : '';
-  return `<div class="notice notice-error" role="alert">${escapeHtml(explainError(error))}${link}</div>`;
+  return `<div class="notice notice-error" role="alert">${escapeHtml(explainError(error, context))}${link}</div>`;
+}
+
+// Disables the options this device cannot run, so nobody can pick a language that is going to fail.
+export async function markSupported(select: HTMLSelectElement, check: (value: string) => Promise<Availability>, skip: string[] = []): Promise<void> {
+  await Promise.all([...select.options].map(async option => {
+    if (skip.includes(option.value)) return;
+    option.textContent = option.textContent!.replace(/ \(not supported\)$/, '');
+    const status = await check(option.value).catch(() => 'unavailable' as const);
+    option.disabled = status === 'unavailable';
+    if (option.disabled) option.textContent += ' (not supported)';
+  }));
+  if (select.selectedOptions[0]?.disabled) {
+    const firstOk = [...select.options].find(o => !o.disabled);
+    if (firstOk) select.value = firstOk.value;
+  }
 }
 
 export function emptyState(message: string): string {

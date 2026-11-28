@@ -2,12 +2,12 @@ import { detectLanguage, LANGUAGES, languageName, prepare, SessionSlot, statusBa
 import { $, escapeHtml, setBusy } from '../lib/dom';
 import { measured } from '../lib/network';
 import { ICONS } from '../ui/icons';
-import { codeCard, failure, pageHeader, samples, setStats, statsBar, wireCodeCards, wireSamples } from '../ui/parts';
+import { codeCard, failure, markSupported, pageHeader, samples, setStats, statsBar, wireCodeCards, wireSamples } from '../ui/parts';
 import type { Page } from './page';
-import { REVIEWS } from './samples';
+import { REVIEW_SAMPLES, REVIEWS } from './samples';
 
 const UNTRUSTED = 'Merci pour votre commande ! <img src=x onerror="alert(\'piraté\')"> Votre colis arrive demain.';
-const SAMPLES = { ...REVIEWS, 'Untrusted HTML': UNTRUSTED };
+const SAMPLES = { ...REVIEW_SAMPLES, 'Untrusted HTML': UNTRUSTED };
 const AUTO = 'auto';
 
 const CODE = `
@@ -48,7 +48,7 @@ export const translatePage: Page = {
             <span id="tr-pair" class="pair-status"></span>
           </div>
           <label class="field-label" for="tr-input">Text</label>
-          <textarea id="tr-input" rows="8">${escapeHtml(REVIEWS.French ?? '')}</textarea>
+          <textarea id="tr-input" rows="8">${escapeHtml(REVIEWS.fr ?? '')}</textarea>
           ${samples(SAMPLES, 'tr-input')}
           <div class="row"><button class="btn primary" id="tr-run" type="button">${ICONS.globe}Translate</button></div>
         </div>
@@ -71,12 +71,17 @@ export const translatePage: Page = {
     const detectBox = $('#tr-detect', root);
     const run = $<HTMLButtonElement>('#tr-run', root);
 
+    const pairStatus = (from: string, to: string): Promise<Availability> =>
+      from === to ? Promise.resolve('available') : window.Translator!.availability({ sourceLanguage: from, targetLanguage: to });
+
     async function showPair(): Promise<void> {
       swap.disabled = source.value === AUTO;
       const pairEl = $('#tr-pair', root);
-      if (source.value === AUTO || !window.Translator) return void (pairEl.innerHTML = '');
-      const s = await window.Translator.availability({ sourceLanguage: source.value, targetLanguage: target.value }).catch(() => 'unavailable' as const);
-      pairEl.innerHTML = statusBadge(s);
+      if (!window.Translator) return void (pairEl.innerHTML = '');
+      await markSupported(source, from => pairStatus(from, target.value), [AUTO]);
+      if (source.value === AUTO) return void (pairEl.innerHTML = '');
+      await markSupported(target, to => pairStatus(source.value, to));
+      pairEl.innerHTML = statusBadge(await pairStatus(source.value, target.value).catch(() => 'unavailable' as const));
     }
     source.addEventListener('change', showPair);
     target.addEventListener('change', showPair);
@@ -84,6 +89,7 @@ export const translatePage: Page = {
       [source.value, target.value] = [target.value, source.value];
       void showPair();
     });
+    void showPair();
 
     async function detect(text: string): Promise<string | null> {
       const { results, language } = await detectLanguage(detector, text);
@@ -98,22 +104,24 @@ export const translatePage: Page = {
       setBusy(run, true, 'Translating');
       detectBox.hidden = true;
       out.innerHTML = '<span class="typing" aria-label="Working"><i></i><i></i><i></i></span>';
+      let context = 'Translation';
       try {
         if (!window.Translator) throw new Error('The Translator API is not available in this browser.');
         const t = await measured(async () => {
           const from = source.value === AUTO ? await detect(text) : source.value;
           if (!from) throw new Error('Not confident about the source language. Pick it manually.');
           if (from === target.value) return text;
+          context = `${languageName(from)} to ${languageName(target.value)} translation`;
           const pair = { sourceLanguage: from, targetLanguage: target.value };
           const s = await window.Translator!.availability(pair);
-          if (s === 'unavailable') throw new Error(`${languageName(from)} to ${languageName(target.value)} is not supported on this device.`);
+          if (s === 'unavailable') throw new DOMException(context, 'NotSupportedError');
           const model = await translator.get(`${from}>${target.value}`, () => prepare(`${languageName(from)} to ${languageName(target.value)}`, s, monitor => window.Translator!.create({ ...pair, monitor })));
           return streamText(model.translateStreaming(text), full => { out.textContent = full; });
         });
         out.textContent = t.result;
         setStats('tr-stats', { time: t.ms, requests: t.requests });
       } catch (error) {
-        out.innerHTML = failure(error);
+        out.innerHTML = failure(error, context);
       } finally {
         setBusy(run, false);
       }

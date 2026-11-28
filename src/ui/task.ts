@@ -126,7 +126,7 @@ export function mountTask<M extends WritingModel>(root: HTMLElement, cfg: TaskCo
       setStats(`${cfg.id}-stats`, { time: t.ms, requests: t.requests });
       void updateQuota();
     } catch (error) {
-      out.insertAdjacentHTML('beforeend', isAbort(error) ? `<p class="notice">Stopped.</p>` : failure(error));
+      out.insertAdjacentHTML('beforeend', isAbort(error) ? `<p class="notice">Stopped.</p>` : failure(error, `The ${cfg.what} with ${Object.values(values).join(', ')}`));
       out.querySelector('.typing')?.remove();
     } finally {
       controller = null;

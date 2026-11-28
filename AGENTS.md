@@ -52,6 +52,10 @@ Specs: https://github.com/webmachinelearning/{prompt-api,translation-api,writing
 - Always declare languages: `expectedInputs` / `expectedOutputs` for the Prompt API, `expectedInputLanguages` /
   `outputLanguage` for the task APIs.
 - Check `availability()` first. A first download needs a user click, so `create()` must run from a click handler.
+  Start every download inside that click without awaiting first: the activation expires during a long download.
+- Language support is limited and differs per API (the Prompt API outputs only a few languages, Chrome's Translator
+  has no Gujarati). Never offer a language without probing it: `markSupported()` disables unsupported options, and
+  `failure(error, context)` names the language or option in "not supported" errors.
 - Streaming chunks are deltas: append them.
 - Model output is untrusted: use `textContent` or `renderMarkdown()` (escapes first). Never raw `innerHTML`.
 

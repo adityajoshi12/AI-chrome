@@ -1,9 +1,10 @@
-import { APIS, explainError, languageName, prepare, probe, statusBadge, type ApiInfo, type Status } from '../lib/ai';
+import { APIS, explainError, languageName, prepare, probe, statusBadge, usable, type ApiInfo, type Status } from '../lib/ai';
 import { $, copyText, escapeHtml, setBusy, toast } from '../lib/dom';
 import { pageHeader } from '../ui/parts';
 import type { Page } from './page';
+import { REVIEWS } from './samples';
 
-const DEMO_SOURCES = ['gu', 'hi', 'fr', 'es', 'ja', 'de'];
+const DEMO_SOURCES = Object.keys(REVIEWS);
 
 // One create() per API with the options the demo pages use, so every model is on disk before the talk.
 const WARMERS: Record<ApiInfo['key'], (monitor: CreateMonitorCallback) => Promise<DestroyableModel>> = {
@@ -40,6 +41,11 @@ export const setupPage: Page = {
   async mount(root) {
     const statuses = await Promise.all(APIS.map(probe));
     const ready = statuses.filter(s => s === 'available').length;
+    const current = new Map<ApiInfo['key'], Status>(APIS.map((api, i) => [api.key, statuses[i]!]));
+    const packs = window.Translator
+      ? (await Promise.all(DEMO_SOURCES.map(async lang => [lang, await window.Translator!.availability({ sourceLanguage: lang, targetLanguage: 'en' }).catch(() => 'unavailable' as const)] as const)))
+          .filter(([, status]) => usable(status))
+      : [];
 
     root.innerHTML = `
       ${pageHeader({ kicker: 'Setup and diagnostics', title: 'Is this browser ready?', lede: 'Every API reports one of four states. Prepare the models before a demo so nothing downloads on stage.', chips: [`${ready} of ${APIS.length} ready`] })}
@@ -60,7 +66,7 @@ export const setupPage: Page = {
             <tbody>${APIS.map((api, i) => row(api, statuses[i]!)).join('')}</tbody>
           </table>
         </div>
-        <p class="hint">"Prepare everything" also downloads the ${DEMO_SOURCES.map(languageName).join(', ')} to English language packs used by the samples.</p>
+        <p class="hint">${packs.length ? `"Prepare everything" also downloads the ${packs.map(([lang]) => languageName(lang)).join(', ')} to English language packs used by the samples.` : 'Language packs for the samples appear here when the Translator API is available.'}</p>
       </div>
       <div class="grid two">
         <div class="card">
@@ -85,25 +91,22 @@ export const setupPage: Page = {
 
     const refresh = async (key: ApiInfo['key']) => {
       const api = APIS.find(a => a.key === key)!;
-      $(`tr[data-api="${key}"]`, root).outerHTML = row(api, await probe(api));
+      const status = await probe(api);
+      current.set(key, status);
+      $(`tr[data-api="${key}"]`, root).outerHTML = row(api, status);
       wire();
     };
 
-    async function warm(key: ApiInfo['key']): Promise<void> {
+    // No await before create(): a first download needs the click's user activation, which expires
+    // during a long download, so every download has to start inside the same click.
+    function warm(key: ApiInfo['key']): Promise<void> {
       const api = APIS.find(a => a.key === key)!;
-      const model = await prepare(api.name, await probe(api), WARMERS[key]);
-      model.destroy();
+      return prepare(api.name, current.get(key) ?? 'downloadable', WARMERS[key]).then(model => model.destroy());
     }
 
-    async function warmLanguagePacks(): Promise<void> {
-      if (!window.Translator) return;
-      for (const sourceLanguage of DEMO_SOURCES) {
-        const pair = { sourceLanguage, targetLanguage: 'en' };
-        const status = await window.Translator.availability(pair);
-        if (status === 'unavailable') continue;
-        const model = await prepare(`${languageName(sourceLanguage)} translation`, status, monitor => window.Translator!.create({ ...pair, monitor }));
-        model.destroy();
-      }
+    function warmPack(sourceLanguage: string, status: Status): Promise<void> {
+      return prepare(`${languageName(sourceLanguage)} translation`, status, monitor => window.Translator!.create({ sourceLanguage, targetLanguage: 'en', monitor }))
+        .then(model => model.destroy());
     }
 
     function wire(): void {
@@ -129,21 +132,13 @@ export const setupPage: Page = {
     const all = $<HTMLButtonElement>('#prepare-all', root);
     all.addEventListener('click', async () => {
       setBusy(all, true, 'Preparing models');
-      const failed: string[] = [];
-      for (const [i, api] of APIS.entries()) {
-        if (statuses[i] === 'unavailable' || statuses[i] === 'missing') continue;
-        try {
-          await warm(api.key);
-        } catch {
-          failed.push(api.name);
-        }
-        await refresh(api.key);
-      }
-      try {
-        await warmLanguagePacks();
-      } catch {
-        failed.push('language packs');
-      }
+      const jobs = [
+        ...APIS.filter(api => usable(current.get(api.key))).map(api => ({ name: api.name, run: warm(api.key) })),
+        ...packs.map(([lang, status]) => ({ name: `${languageName(lang)} pack`, run: warmPack(lang, status) })),
+      ];
+      const results = await Promise.allSettled(jobs.map(job => job.run));
+      const failed = jobs.filter((_, i) => results[i]!.status === 'rejected').map(job => job.name);
+      await Promise.all(APIS.map(api => refresh(api.key)));
       setBusy(all, false);
       toast(failed.length ? `Ready, except: ${failed.join(', ')}` : 'Everything is ready. You can go offline now.', failed.length ? 'error' : 'success');
     });

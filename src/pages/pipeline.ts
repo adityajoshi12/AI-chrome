@@ -5,7 +5,7 @@ import { measured } from '../lib/network';
 import { ICONS } from '../ui/icons';
 import { codeCard, failure, formatMs, samples, setStats, statsBar, wireCodeCards, wireSamples } from '../ui/parts';
 import type { Page } from './page';
-import { REVIEWS } from './samples';
+import { REVIEW_SAMPLES, REVIEWS } from './samples';
 
 const TYPES: readonly SummarizerType[] = ['tldr', 'key-points', 'teaser', 'headline'];
 
@@ -91,7 +91,7 @@ export const pipelinePage: Page = {
         <div class="card">
           <label class="field-label" for="pipe-input">Text in any language</label>
           <textarea id="pipe-input" rows="5" placeholder="Paste a review, a message or a news paragraph"></textarea>
-          ${samples(REVIEWS, 'pipe-input')}
+          ${samples(REVIEW_SAMPLES, 'pipe-input')}
           <div class="row">
             <label class="inline">Summary
               <select id="pipe-type">${options(TYPES, 'tldr', { tldr: 'TL;DR', 'key-points': 'Key points', teaser: 'Teaser', headline: 'Headline' })}</select>
@@ -112,8 +112,8 @@ export const pipelinePage: Page = {
     const input = $<HTMLTextAreaElement>('#pipe-input', root);
     const typeSel = $<HTMLSelectElement>('#pipe-type', root);
     const run = $<HTMLButtonElement>('#pipe-run', root);
-    input.value = REVIEWS.Gujarati ?? '';
-    wireSamples(root, REVIEWS);
+    input.value = REVIEWS.hi ?? '';
+    wireSamples(root, REVIEW_SAMPLES);
 
     async function detect(text: string): Promise<string | null> {
       setStep('detect', 'run', '<p class="empty">Detecting...</p>');
@@ -170,19 +170,22 @@ export const pipelinePage: Page = {
       setBusy(run, true, 'Running');
       ['detect', 'translate', 'summarize'].forEach(id => setStep(id, 'idle', '<p class="empty">Waiting</p>'));
       let current = 'detect';
+      let context = 'Language detection';
       try {
         const total = await measured(async () => {
           const lang = await detect(text);
           if (!lang) return;
           current = 'translate';
+          context = `${languageName(lang)} to English translation`;
           const english = await translate(text, lang);
           if (!english) return;
           current = 'summarize';
+          context = 'Summarizing English text';
           await summarize(english);
         });
         setStats('pipe-stats', { time: total.ms, requests: total.requests });
       } catch (error) {
-        setStep(current, 'fail', failure(error));
+        setStep(current, 'fail', failure(error, context));
       } finally {
         setBusy(run, false);
       }

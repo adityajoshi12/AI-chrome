@@ -1,9 +1,9 @@
-import { isAbort, languageName, prepare, SessionSlot, streamText, type Status } from '../lib/ai';
+import { isAbort, languageName, prepare, SessionSlot, streamText, usable, type Status } from '../lib/ai';
 import { $, escapeHtml, options, toast } from '../lib/dom';
 import { renderMarkdown } from '../lib/markdown';
 import { measured } from '../lib/network';
 import { ICONS } from '../ui/icons';
-import { codeCard, failure, pageHeader, setStats, statsBar, wireCodeCards } from '../ui/parts';
+import { codeCard, failure, markSupported, pageHeader, setStats, statsBar, wireCodeCards } from '../ui/parts';
 import type { Page } from './page';
 
 const MODES: readonly LanguageModelSamplingMode[] = ['most-predictable', 'predictable', 'balanced', 'creative', 'most-creative'];
@@ -44,10 +44,6 @@ function createOptions(s: Settings): LanguageModelCreateCoreOptions {
   };
 }
 
-function canUseImages(status: Status): boolean {
-  return status !== 'unavailable' && status !== 'missing';
-}
-
 export const promptPage: Page = {
   path: 'prompt',
   nav: 'Prompt API',
@@ -61,7 +57,7 @@ export const promptPage: Page = {
     let image: File | null = null;
 
     root.innerHTML = `
-      ${pageHeader({ kicker: 'Prompt API - LanguageModel', title: 'Chat with Gemini Nano', lede: 'A full chat session that streams tokens, tracks its context window and can be stopped mid-answer. Everything runs in this tab.', status, chips: ['Streaming', 'Context window', canUseImages(imageStatus) ? 'Image input' : 'Text only here'] })}
+      ${pageHeader({ kicker: 'Prompt API - LanguageModel', title: 'Chat with Gemini Nano', lede: 'A full chat session that streams tokens, tracks its context window and can be stopped mid-answer. Everything runs in this tab.', status, chips: ['Streaming', 'Context window', usable(imageStatus) ? 'Image input' : 'Text only here'] })}
       <div class="grid chat-layout">
         <div class="card chat">
           <div class="messages" id="messages" aria-live="polite" aria-busy="false">
@@ -75,7 +71,7 @@ export const promptPage: Page = {
             <label class="sr-only" for="prompt-input">Message</label>
             <textarea id="prompt-input" rows="2" placeholder="Message Gemini Nano. Enter to send, Shift+Enter for a new line"></textarea>
             <div class="composer-bar">
-              <label class="icon-btn" id="image-label" title="Attach an image" ${canUseImages(imageStatus) ? '' : 'hidden'}>
+              <label class="icon-btn" id="image-label" title="Attach an image" ${usable(imageStatus) ? '' : 'hidden'}>
                 ${ICONS.image}<span class="sr-only">Attach an image</span>
                 <input type="file" id="image-input" accept="image/*" class="sr-only">
               </label>
@@ -95,6 +91,7 @@ export const promptPage: Page = {
           <textarea id="system" rows="4">${escapeHtml(SYSTEM)}</textarea>
           <label class="field-label" for="lang">Output language</label>
           <select id="lang">${OUTPUT_LANGS.map(l => `<option value="${l}">${escapeHtml(languageName(l))}</option>`).join('')}</select>
+          <p class="hint">Gemini Nano supports a few output languages. Ones this device cannot do are disabled.</p>
           <label class="field-label" for="mode">Sampling mode</label>
           <select id="mode">${options(MODES, 'balanced')}</select>
           <p class="hint" id="mode-note">Replaces the deprecated temperature and topK options.</p>
@@ -116,7 +113,7 @@ export const promptPage: Page = {
     const draftCost = $('#draft-cost', root);
 
     const imageReady = imageStatus === 'available';
-    const imagePossible = canUseImages(imageStatus);
+    const imagePossible = usable(imageStatus);
     const settings = (): Settings => ({
       system: $<HTMLTextAreaElement>('#system', root).value.trim(),
       lang: $<HTMLSelectElement>('#lang', root).value,
@@ -140,12 +137,17 @@ export const promptPage: Page = {
       setStats('prompt-stats', { tokens: s.contextUsage });
     }
 
+    function context(): string {
+      const s = settings();
+      return `${languageName(s.lang)} output${s.image ? ' with image input' : ''} from the Prompt API`;
+    }
+
     async function session(): Promise<LanguageModel> {
       const s = settings();
       if (!window.LanguageModel) throw new Error('The Prompt API is not available in this browser.');
       const opts = createOptions(s);
       const fresh = await window.LanguageModel.availability(opts);
-      if (fresh === 'unavailable') throw new DOMException('Unsupported options', 'NotSupportedError');
+      if (fresh === 'unavailable') throw new DOMException(context(), 'NotSupportedError');
       return slot.get(JSON.stringify(s), async () => {
         const created = await prepare('Gemini Nano', fresh, monitor => window.LanguageModel!.create({
           ...opts, monitor, initialPrompts: s.system ? [{ role: 'system', content: s.system }] : [],
@@ -189,7 +191,7 @@ export const promptPage: Page = {
         setStats('prompt-stats', { time: t.ms, requests: t.requests });
         clearImage();
       } catch (error) {
-        body.innerHTML += isAbort(error) ? '<p class="notice">Stopped.</p>' : failure(error);
+        body.innerHTML += isAbort(error) ? '<p class="notice">Stopped.</p>' : failure(error, context());
       } finally {
         controller = null;
         send.hidden = false;
@@ -255,6 +257,11 @@ export const promptPage: Page = {
       $('button', attachment).addEventListener('click', clearImage);
       input.focus();
     });
+
+    if (usable(status)) {
+      void markSupported($<HTMLSelectElement>('#lang', root), lang =>
+        window.LanguageModel!.availability(createOptions({ system: '', lang, mode: 'balanced', image: false })));
+    }
 
     const reset = (note: string) => {
       controller?.abort();

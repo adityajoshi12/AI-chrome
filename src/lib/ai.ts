@@ -45,6 +45,10 @@ export async function probe(api: ApiInfo): Promise<Status> {
   }
 }
 
+export function usable(status: Status | undefined): boolean {
+  return status !== undefined && status !== 'unavailable' && status !== 'missing';
+}
+
 export function statusBadge(status: Status): string {
   const { label, tone, hint } = STATUS[status];
   return `<span class="badge badge-${tone}" title="${escapeHtml(hint)}"><span class="dot" aria-hidden="true"></span>${label}</span>`;
@@ -61,7 +65,9 @@ const ERRORS: Record<string, string> = {
   OperationError: 'The model failed to run. Try again.',
 };
 
-export function explainError(error: unknown): string {
+// `context` names what was requested, so "not supported" says which language or option failed.
+export function explainError(error: unknown, context?: string): string {
+  if (error instanceof DOMException && error.name === 'NotSupportedError' && context) return `${context} is not supported on this device.`;
   if (error instanceof DOMException) return ERRORS[error.name] ?? `${error.name}: ${error.message}`;
   return error instanceof Error ? error.message : String(error);
 }
@@ -78,10 +84,14 @@ function panel(): { root: HTMLElement; label: HTMLElement; bar: HTMLElement } | 
 }
 
 // Byte-level progress events may never fire, so the panel starts indeterminate and becomes a bar if they do.
+// Several downloads can run at once (Setup starts them all inside one click), so the panel counts them.
+let activeDownloads = 0;
+
 export async function prepare<T>(what: string, status: Status, create: (monitor: CreateMonitorCallback) => Promise<T>): Promise<T> {
   const ui = panel();
   const visible = status === 'downloadable' || status === 'downloading';
   if (ui && visible) {
+    activeDownloads++;
     ui.label.textContent = `Downloading the ${what} model. This happens once per device.`;
     ui.root.classList.add('show', 'indeterminate');
     ui.bar.style.width = '0%';
@@ -97,7 +107,7 @@ export async function prepare<T>(what: string, status: Status, create: (monitor:
   try {
     return await create(monitor);
   } finally {
-    ui?.root.classList.remove('show', 'indeterminate');
+    if (ui && visible && --activeDownloads === 0) ui.root.classList.remove('show', 'indeterminate');
   }
 }
 

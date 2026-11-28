@@ -1,17 +1,22 @@
+import { languageName } from '../lib/ai';
+
+// Keyed by BCP 47 code. Every source here translates to English in Chrome (Gujarati does not, so it is not offered).
 export const REVIEWS: Record<string, string> = {
-  Gujarati:
-    'અમદાવાદની આ નવી રેસ્ટોરન્ટનું ખાવાનું ખૂબ સ્વાદિષ્ટ છે. ગુજરાતી થાળીમાં દરેક વાનગી તાજી અને ગરમ પીરસવામાં આવે છે. સ્ટાફ નમ્ર છે, પણ રવિવારે બપોરે લાંબી રાહ જોવી પડે છે. કિંમત થોડી વધારે છે, છતાં અનુભવ યાદગાર રહ્યો.',
-  Hindi:
+  hi:
     'यह होटल शहर के बीच में है, इसलिए घूमने के लिए बहुत सुविधाजनक है। कमरे साफ़ और बड़े थे, और नाश्ता स्वादिष्ट था। लेकिन रात में सड़क का शोर काफ़ी था और वाई-फ़ाई बार-बार बंद हो जाता था। कुल मिलाकर पैसे के हिसाब से अच्छा अनुभव रहा।',
-  French:
+  fr:
     "Le nouveau café près de la gare est une vraie surprise. Le personnel est accueillant, les croissants sont faits maison et le wifi est rapide. Seul bémol : il y a beaucoup de monde le samedi matin, donc il vaut mieux venir tôt. Les prix restent raisonnables pour le quartier.",
-  Spanish:
+  es:
     'La aplicación ha mejorado mucho con la última actualización. Ahora carga en menos de dos segundos y el modo sin conexión por fin funciona bien. Sin embargo, las notificaciones siguen llegando tarde y la batería se agota más rápido que antes. Espero que lo solucionen pronto.',
-  Japanese:
+  ja:
     '新しいノートパソコンはとても軽くて、バッテリーも一日中もちます。画面は明るく、キーボードも打ちやすいです。ただし、ポートが少ないので変換アダプターが必要でした。価格は高めですが、仕事用としては満足しています。',
-  German:
+  de:
     'Der Zug hatte heute wieder vierzig Minuten Verspätung, und es gab keine Durchsage. Immerhin war der Wagen sauber und das WLAN hat funktioniert. Wer pünktlich zu einem Termin muss, sollte trotzdem eine frühere Verbindung nehmen.',
 };
+
+export const REVIEW_SAMPLES: Record<string, string> = Object.fromEntries(
+  Object.entries(REVIEWS).map(([code, text]) => [languageName(code), text]),
+);
 
 export const ARTICLE = `Chrome now ships a set of built-in AI APIs that run on the user's own device. Instead of sending text to a cloud endpoint, a web page can ask the browser to summarize, translate, detect languages, or answer free-form prompts with Gemini Nano, a small model that Chrome downloads once and shares across sites.
 
