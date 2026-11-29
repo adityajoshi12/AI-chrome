@@ -139,7 +139,7 @@ export const writingPage: Page = {
     const statuses = Object.fromEntries(await Promise.all(MODES.map(async m => [m.key, await probe(APIS.find(a => a.key === m.key)!)] as const))) as Record<(typeof MODES)[number]['key'], Status>;
 
     root.innerHTML = `
-      ${pageHeader({ kicker: 'Writer, Rewriter and Proofreader APIs', title: 'Draft it, fix the tone, catch the typos', lede: 'Three task APIs for everyday writing. Depending on your Chrome version they may need an origin trial or a chrome://flags switch, so check the badge on each tab.', chips: ['Streaming', 'Tone and length'] })}
+      ${pageHeader({ kicker: 'Writer, Rewriter and Proofreader APIs', title: 'Draft it, fix the tone, catch the typos', lede: 'Three task APIs for everyday writing. Depending on your browser and version they may need an origin trial or a flag switch, so check the badge on each tab.', chips: ['Streaming', 'Tone and length'] })}
       <div class="tabs" role="tablist" aria-label="Writing tools">
         ${MODES.map((m, i) => `<button role="tab" type="button" id="tab-${m.id}" aria-controls="panel-${m.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${m.label} ${statusBadge(statuses[m.key])}</button>`).join('')}
       </div>

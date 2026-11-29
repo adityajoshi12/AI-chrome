@@ -1,6 +1,6 @@
 import { languageName } from '../lib/ai';
 
-// Keyed by BCP 47 code. Every source here translates to English in Chrome (Gujarati does not, so it is not offered).
+// Keyed by BCP 47 code. Every source here translates to English in the built-in Translator (Gujarati does not, so it is not offered).
 export const REVIEWS: Record<string, string> = {
   hi:
     'यह होटल शहर के बीच में है, इसलिए घूमने के लिए बहुत सुविधाजनक है। कमरे साफ़ और बड़े थे, और नाश्ता स्वादिष्ट था। लेकिन रात में सड़क का शोर काफ़ी था और वाई-फ़ाई बार-बार बंद हो जाता था। कुल मिलाकर पैसे के हिसाब से अच्छा अनुभव रहा।',
@@ -18,7 +18,7 @@ export const REVIEW_SAMPLES: Record<string, string> = Object.fromEntries(
   Object.entries(REVIEWS).map(([code, text]) => [languageName(code), text]),
 );
 
-export const ARTICLE = `Chrome now ships a set of built-in AI APIs that run on the user's own device. Instead of sending text to a cloud endpoint, a web page can ask the browser to summarize, translate, detect languages, or answer free-form prompts with Gemini Nano, a small model that Chrome downloads once and shares across sites.
+export const ARTICLE = `Browsers now ship a set of built-in AI APIs that run on the user's own device. Instead of sending text to a cloud endpoint, a web page can ask the browser to summarize, translate, detect languages, or answer free-form prompts with a small built-in model that the browser downloads once and shares across sites.
 
 Because inference happens locally, there are no API keys to protect and no per-request bill. Private text such as emails, notes and support chats never leaves the machine, and features keep working on a plane or in a basement with no signal.
 

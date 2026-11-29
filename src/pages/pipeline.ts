@@ -66,7 +66,7 @@ export const pipelinePage: Page = {
         <div class="hero-copy">
           <p class="kicker">Detect &rarr; Translate &rarr; Summarize</p>
           <h1 tabindex="-1">Three AI calls. <span class="grad">Zero network requests.</span></h1>
-          <p class="lede">Paste a review in any language. Chrome detects it, translates it to English and summarizes it with Gemini Nano, all on this device. Then turn off Wi&#8209;Fi and run it again.</p>
+          <p class="lede">Paste a review in any language. The browser detects it, translates it to English and summarizes it with its built-in model, all on this device. Then turn off Wi&#8209;Fi and run it again.</p>
           <ul class="facts" aria-label="What this costs">
             <li><b>0</b><span>API keys</span></li>
             <li><b>0</b><span>servers</span></li>
@@ -82,7 +82,7 @@ export const pipelinePage: Page = {
               <span class="node" style="--c: var(--g-red)">Translator</span>
               <span class="node" style="--c: var(--g-green)">Summarizer</span>
             </div>
-            <div class="nano">${ICONS.spark}Gemini Nano, on this device</div>
+            <div class="model-badge">${ICONS.spark}Built-in model, on this device</div>
           </div>
           <div class="cloud">${ICONS.cloudOff}<s>Cloud API</s><b>0 calls</b></div>
         </div>

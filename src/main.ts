@@ -25,7 +25,7 @@ function shell(): string {
       <aside class="sidebar" id="sidebar">
         <a class="brand" href="#/">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span><b>Built-in AI</b><small>Chrome playground</small></span>
+          <span><b>Built-in AI</b><small>Browser playground</small></span>
         </a>
         <nav aria-label="Demos">
           ${groups.map(g => `
@@ -35,7 +35,7 @@ function shell(): string {
             </ul>`).join('')}
         </nav>
         <div class="sidebar-foot">
-          <p>Runs on this device with Gemini Nano. No API keys, no server.</p>
+          <p>Runs on this device. No API keys, no server.</p>
           <a href="${REPO}" target="_blank" rel="noopener">${ICONS.github}Source on GitHub</a>
         </div>
       </aside>
@@ -69,7 +69,7 @@ async function route(): Promise<void> {
     if (a.dataset.path === page.path) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  document.title = `${page.nav} - Chrome Built-in AI`;
+  document.title = `${page.nav} - Built-in AI`;
   closeMenu();
   main.innerHTML = '<div class="loading"><span class="spinner"></span>Checking availability</div>';
   try {

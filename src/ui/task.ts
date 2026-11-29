@@ -56,7 +56,7 @@ export function renderTask<M extends WritingModel>(cfg: TaskConfig<M>): string {
       </div>
       <div class="card">
         <div class="card-head"><h2>Output</h2><button class="icon-btn" id="${id('copy')}" type="button" aria-label="Copy output">${ICONS.copy}</button></div>
-        <div class="output prose" id="${id('out')}" aria-live="polite"><p class="empty">Output streams here as Gemini Nano writes it.</p></div>
+        <div class="output prose" id="${id('out')}" aria-live="polite"><p class="empty">Output streams here as the model writes it.</p></div>
         ${statsBar(id('stats'))}
       </div>
     </div>`;

@@ -1,9 +1,9 @@
 {
-  "name": "build-in-chrome",
+  "name": "built-in-ai-playground",
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "Demo app showcasing Chrome's built-in AI APIs (Gemini Nano)",
+  "description": "Demo app showcasing the browser's built-in AI APIs (Chrome, Edge)",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

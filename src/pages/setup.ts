@@ -1,4 +1,5 @@
 import { APIS, explainError, languageName, prepare, probe, statusBadge, usable, type ApiInfo, type Status } from '../lib/ai';
+import { BROWSERS, browserLabel } from '../lib/browser';
 import { $, copyText, escapeHtml, setBusy, toast } from '../lib/dom';
 import { pageHeader } from '../ui/parts';
 import type { Page } from './page';
@@ -17,9 +18,16 @@ const WARMERS: Record<ApiInfo['key'], (monitor: CreateMonitorCallback) => Promis
   Proofreader: monitor => window.Proofreader!.create({ monitor, expectedInputLanguages: ['en'] }),
 };
 
-function chromeVersion(): string {
-  const match = /Chrome\/(\d+)/.exec(navigator.userAgent);
-  return match ? `Chrome ${match[1]}` : 'Not Chrome';
+const code = (text: string) => `<code>${escapeHtml(text)}</code>`;
+const copyButton = (text: string) => `<button class="link" type="button" data-copy="${escapeHtml(text)}">Copy</button>`;
+
+function checklistItems(): string[] {
+  return [
+    `Use a desktop browser with built-in AI on a device that meets the hardware requirements: ${BROWSERS.map(b => `<a href="${b.requirementsUrl}" target="_blank" rel="noopener">${b.name}</a>`).join(' or ')}.`,
+    `Open the on-device page to see the model state. ${BROWSERS.map(b => `${b.name}: ${code(b.internalsUrl)} ${copyButton(b.internalsUrl)}`).join(' &middot; ')}`,
+    `If an API is missing, enable the flags and restart. ${BROWSERS.map(b => `${b.name}: ${b.flags.map(code).join(' and ')}${b.flagHint ? ` (${escapeHtml(b.flagHint)})` : ''}`).join(' &middot; ')}`,
+    'Click <b>Prepare everything</b> once. The first download needs a click, so it cannot start on its own.',
+  ];
 }
 
 function row(api: ApiInfo, status: Status): string {
@@ -50,7 +58,7 @@ export const setupPage: Page = {
     root.innerHTML = `
       ${pageHeader({ kicker: 'Setup and diagnostics', title: 'Is this browser ready?', lede: 'Every API reports one of four states. Prepare the models before a demo so nothing downloads on stage.', chips: [`${ready} of ${APIS.length} ready`] })}
       <div class="grid env">
-        <div class="tile"><span>Browser</span><b>${escapeHtml(chromeVersion())}</b></div>
+        <div class="tile"><span>Browser</span><b>${escapeHtml(browserLabel())}</b></div>
         <div class="tile"><span>Network</span><b id="env-net">${navigator.onLine ? 'Online' : 'Offline'}</b></div>
         <div class="tile"><span>CPU cores</span><b>${navigator.hardwareConcurrency || 'unknown'}</b></div>
         <div class="tile"><span>Secure context</span><b>${window.isSecureContext ? 'Yes' : 'No (APIs need HTTPS)'}</b></div>
@@ -72,10 +80,7 @@ export const setupPage: Page = {
         <div class="card">
           <h2>Checklist</h2>
           <ol class="checklist">
-            <li>Use desktop Chrome on a device that meets <a href="https://developer.chrome.com/docs/ai/get-started" target="_blank" rel="noopener">Chrome's hardware requirements</a>.</li>
-            <li>Open <code>chrome://on-device-internals</code> to see the model state. <button class="link" type="button" data-copy="chrome://on-device-internals">Copy</button></li>
-            <li>If an API is missing, enable <code>chrome://flags/#optimization-guide-on-device-model</code> and <code>chrome://flags/#prompt-api-for-gemini-nano</code>, then restart Chrome.</li>
-            <li>Click <b>Prepare everything</b> once. The first download needs a click, so it cannot start on its own.</li>
+            ${checklistItems().map(item => `<li>${item}</li>`).join('')}
           </ol>
         </div>
         <div class="card">

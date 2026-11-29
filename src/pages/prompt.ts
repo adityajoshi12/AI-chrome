@@ -11,7 +11,7 @@ const OUTPUT_LANGS = ['en', 'es', 'ja', 'de', 'fr', 'hi'] as const;
 const SYSTEM = 'You are a friendly assistant for a DevFest audience. Answer in short paragraphs or bullet points.';
 const STARTERS = [
   'Explain on-device AI to a 10 year old in three sentences.',
-  'Give me three talk titles about Chrome built-in AI.',
+  'Give me three talk titles about built-in browser AI.',
   'Write a haiku about web apps that work offline.',
 ];
 
@@ -57,7 +57,7 @@ export const promptPage: Page = {
     let image: File | null = null;
 
     root.innerHTML = `
-      ${pageHeader({ kicker: 'Prompt API - LanguageModel', title: 'Chat with Gemini Nano', lede: 'A full chat session that streams tokens, tracks its context window and can be stopped mid-answer. Everything runs in this tab.', status, chips: ['Streaming', 'Context window', usable(imageStatus) ? 'Image input' : 'Text only here'] })}
+      ${pageHeader({ kicker: 'Prompt API - LanguageModel', title: 'Chat with the on-device model', lede: 'A full chat session that streams tokens, tracks its context window and can be stopped mid-answer. Everything runs in this tab.', status, chips: ['Streaming', 'Context window', usable(imageStatus) ? 'Image input' : 'Text only here'] })}
       <div class="grid chat-layout">
         <div class="card chat">
           <div class="messages" id="messages" aria-live="polite" aria-busy="false">
@@ -69,7 +69,7 @@ export const promptPage: Page = {
           <div class="composer">
             <div class="attachment" id="attachment" hidden></div>
             <label class="sr-only" for="prompt-input">Message</label>
-            <textarea id="prompt-input" rows="2" placeholder="Message Gemini Nano. Enter to send, Shift+Enter for a new line"></textarea>
+            <textarea id="prompt-input" rows="2" placeholder="Message the on-device model. Enter to send, Shift+Enter for a new line"></textarea>
             <div class="composer-bar">
               <label class="icon-btn" id="image-label" title="Attach an image" ${usable(imageStatus) ? '' : 'hidden'}>
                 ${ICONS.image}<span class="sr-only">Attach an image</span>
@@ -91,7 +91,7 @@ export const promptPage: Page = {
           <textarea id="system" rows="4">${escapeHtml(SYSTEM)}</textarea>
           <label class="field-label" for="lang">Output language</label>
           <select id="lang">${OUTPUT_LANGS.map(l => `<option value="${l}">${escapeHtml(languageName(l))}</option>`).join('')}</select>
-          <p class="hint">Gemini Nano supports a few output languages. Ones this device cannot do are disabled.</p>
+          <p class="hint">The on-device model supports a few output languages. Ones this device cannot do are disabled.</p>
           <label class="field-label" for="mode">Sampling mode</label>
           <select id="mode">${options(MODES, 'balanced')}</select>
           <p class="hint" id="mode-note">Replaces the deprecated temperature and topK options.</p>
@@ -149,14 +149,14 @@ export const promptPage: Page = {
       const fresh = await window.LanguageModel.availability(opts);
       if (fresh === 'unavailable') throw new DOMException(context(), 'NotSupportedError');
       return slot.get(JSON.stringify(s), async () => {
-        const created = await prepare('Gemini Nano', fresh, monitor => window.LanguageModel!.create({
+        const created = await prepare('on-device', fresh, monitor => window.LanguageModel!.create({
           ...opts, monitor, initialPrompts: s.system ? [{ role: 'system', content: s.system }] : [],
         }));
         created.addEventListener('contextoverflow', () => toast('Context window full: the oldest messages were dropped.', 'info'));
         const note = $('#mode-note', root);
         note.textContent = created.samplingMode === s.mode
           ? `Applied: samplingMode is "${created.samplingMode}".`
-          : 'This Chrome ignored samplingMode, so the default sampling is used.';
+          : 'This browser ignored samplingMode, so the default sampling is used.';
         return created;
       });
     }
@@ -165,7 +165,7 @@ export const promptPage: Page = {
       messages.querySelector('.starter')?.remove();
       const el = document.createElement('div');
       el.className = `msg msg-${role}`;
-      el.innerHTML = `<div class="msg-role">${role === 'user' ? 'You' : 'Gemini Nano'}</div><div class="msg-body prose">${html}</div>`;
+      el.innerHTML = `<div class="msg-role">${role === 'user' ? 'You' : 'Model'}</div><div class="msg-body prose">${html}</div>`;
       messages.append(el);
       messages.scrollTop = messages.scrollHeight;
       return $('.msg-body', el);

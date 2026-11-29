@@ -32,9 +32,9 @@ export const APIS: ApiInfo[] = [
 export const STATUS: Record<Status, { label: string; tone: string; hint: string }> = {
   available: { label: 'Ready', tone: 'ok', hint: 'The model is on this device. Calls run instantly.' },
   downloadable: { label: 'Download needed', tone: 'warn', hint: 'The first run downloads the model once. It needs a click to start.' },
-  downloading: { label: 'Downloading', tone: 'info', hint: 'Chrome is fetching the model in the background.' },
+  downloading: { label: 'Downloading', tone: 'info', hint: 'The browser is fetching the model in the background.' },
   unavailable: { label: 'Not supported', tone: 'bad', hint: 'This device or these options are not supported.' },
-  missing: { label: 'API missing', tone: 'bad', hint: 'This browser does not expose the API. Use desktop Chrome or enable the flag.' },
+  missing: { label: 'API missing', tone: 'bad', hint: 'This browser does not expose the API. Use a desktop browser with built-in AI or enable the flag.' },
 };
 
 export async function probe(api: ApiInfo): Promise<Status> {

@@ -1,4 +1,4 @@
-// Chrome built-in AI APIs, typed from the WebML community group specs:
+// Built-in AI APIs (Chrome, Edge), typed from the WebML community group specs:
 // prompt-api, translation-api, writing-assistance-apis, proofreader-api (index.bs IDL).
 
 export {};

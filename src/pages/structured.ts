@@ -139,7 +139,7 @@ export const structuredPage: Page = {
       let run: LanguageModel | undefined;
       try {
         if (!window.LanguageModel) throw new Error('The Prompt API is not available in this browser.');
-        const ready = await base.get('base', () => prepare('Gemini Nano', status, monitor => window.LanguageModel!.create({
+        const ready = await base.get('base', () => prepare('on-device', status, monitor => window.LanguageModel!.create({
           ...LANG_OPTS, monitor,
           initialPrompts: [{ role: 'system', content: 'You extract data from text. Use only values present in the text. Never invent values.' }],
         })));

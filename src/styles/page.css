@@ -169,7 +169,7 @@
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
 }
 
-.nano {
+.model-badge {
   display: flex;
   align-items: center;
   gap: 8px;
