@@ -49,9 +49,12 @@ function shell(): string {
         <footer class="foot">Built for the talk <i>No Cloud, No Keys, No Bills</i>. Demo code, not production code.</footer>
       </div>
     </div>
-    <div class="prepare" id="prepare" role="status" aria-live="polite">
+    <div class="prepare" id="prepare">
       <span class="spinner" aria-hidden="true"></span>
-      <div><p class="prepare-label"></p><div class="prepare-bar"><span></span></div></div>
+      <div>
+        <div class="prepare-head"><p class="prepare-label" role="status" aria-live="polite"></p><span class="prepare-pct" aria-hidden="true"></span></div>
+        <div class="prepare-bar" role="progressbar" aria-label="Model download" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+      </div>
     </div>
     <div class="toasts" id="toasts"></div>`;
 }

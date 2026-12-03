@@ -224,14 +224,29 @@
   flex: 1;
 }
 
+.prepare-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
 .prepare-label {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
 }
 
+.prepare-pct {
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
 .prepare-bar {
-  height: 6px;
+  height: 8px;
   border-radius: 999px;
   background: var(--surface-2);
   overflow: hidden;

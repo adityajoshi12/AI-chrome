@@ -77,37 +77,66 @@ export function isAbort(error: unknown): boolean {
 }
 
 // ---------------------------------------------------------------- download / preparation panel
-function panel(): { root: HTMLElement; label: HTMLElement; bar: HTMLElement } | null {
+interface Panel { root: HTMLElement; label: HTMLElement; percent: HTMLElement; bar: HTMLElement; fill: HTMLElement }
+
+function panel(): Panel | null {
   const root = document.getElementById('prepare');
   if (!root) return null;
-  return { root, label: root.querySelector<HTMLElement>('.prepare-label')!, bar: root.querySelector<HTMLElement>('.prepare-bar span')! };
+  const bar = root.querySelector<HTMLElement>('.prepare-bar')!;
+  return { root, label: root.querySelector('.prepare-label')!, percent: root.querySelector('.prepare-pct')!, bar, fill: bar.querySelector('span')! };
 }
 
-// Byte-level progress events may never fire, so the panel starts indeterminate and becomes a bar if they do.
-// Several downloads can run at once (Setup starts them all inside one click), so the panel counts them.
-let activeDownloads = 0;
+// `loaded` is the 0-1 fraction from downloadprogress events; `done` means create() has settled.
+interface Download { what: string; loaded: number; done: boolean }
 
+// Setup starts several downloads inside one click, so the bar shows the whole batch. Finished downloads count as
+// complete until the batch ends, which keeps the bar from jumping backwards when one model finishes early.
+const batch = new Set<Download>();
+
+function render(ui: Panel): void {
+  const all = [...batch];
+  const running = all.filter(d => !d.done);
+  if (!running.length) return;
+  const fraction = all.reduce((sum, d) => sum + (d.done ? 1 : d.loaded), 0) / all.length;
+  // Past 100% the bytes are on disk but create() is still loading the model into memory, for an unknown time.
+  const loading = running.every(d => d.loaded >= 1);
+  const subject = running.length === 1 ? `the ${running[0]!.what} model` : `${running.length} models`;
+  const label = loading ? `Loading ${subject} into memory...` : `Downloading ${subject}. This happens once per device.`;
+  if (ui.label.textContent !== label) ui.label.textContent = label;
+  // Progress events may never fire, so the bar stays indeterminate until the first one reports bytes.
+  const known = !loading && fraction > 0;
+  const percent = Math.floor(fraction * 100);
+  ui.root.classList.toggle('indeterminate', !known);
+  ui.fill.style.width = known ? `${percent}%` : '0%';
+  ui.percent.textContent = known ? `${percent}%` : '';
+  if (known) ui.bar.setAttribute('aria-valuenow', String(percent));
+  else ui.bar.removeAttribute('aria-valuenow');
+}
+
+// create() is called synchronously: a first download needs the click's user activation.
 export async function prepare<T>(what: string, status: Status, create: (monitor: CreateMonitorCallback) => Promise<T>): Promise<T> {
   const ui = panel();
-  const visible = status === 'downloadable' || status === 'downloading';
-  if (ui && visible) {
-    activeDownloads++;
-    ui.label.textContent = `Downloading the ${what} model. This happens once per device.`;
-    ui.root.classList.add('show', 'indeterminate');
-    ui.bar.style.width = '0%';
-  }
+  if (!ui || (status !== 'downloadable' && status !== 'downloading')) return create(() => {});
+  const download: Download = { what, loaded: 0, done: false };
+  batch.add(download);
+  ui.root.classList.add('show');
+  render(ui);
   const monitor: CreateMonitorCallback = m => {
     m.addEventListener('downloadprogress', event => {
-      if (!ui || !visible) return;
-      ui.root.classList.remove('indeterminate');
-      ui.bar.style.width = `${Math.round(event.loaded * 100)}%`;
-      if (event.loaded >= 1) ui.label.textContent = `Loading the ${what} model into memory...`;
+      download.loaded = event.loaded;
+      render(ui);
     });
   };
   try {
     return await create(monitor);
   } finally {
-    if (ui && visible && --activeDownloads === 0) ui.root.classList.remove('show', 'indeterminate');
+    download.done = true;
+    if ([...batch].every(d => d.done)) {
+      batch.clear();
+      ui.root.classList.remove('show', 'indeterminate');
+    } else {
+      render(ui);
+    }
   }
 }
 

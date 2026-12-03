@@ -58,6 +58,9 @@ Specs: https://github.com/webmachinelearning/{prompt-api,translation-api,writing
   has no Gujarati). Never offer a language without probing it: `markSupported()` disables unsupported options, and
   `failure(error, context)` names the language or option in "not supported" errors.
 - Streaming chunks are deltas: append them.
+- Download progress: `downloadprogress` reports `loaded` as a 0-1 fraction and may never fire, so `prepare()` shows the
+  bar indeterminate until bytes arrive, then a percentage, then "loading into memory" after 100%. Parallel downloads
+  share one bar averaged over the batch; finished ones count as 100% until the batch ends so it never moves backwards.
 - Model output is untrusted: use `textContent` or `renderMarkdown()` (escapes first). Never raw `innerHTML`.
 
 ## Conventions
